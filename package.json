@@ -1,0 +1,44 @@
+{
+  "name": "gadget-hub",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "start": "node backend/server.js",
+    "server": "node backend/server.js",
+    "server:dev": "node --watch backend/server.js",
+    "seed:admin": "node backend/scripts/seedAdmin.js",
+    "seed:catalog": "node backend/scripts/seedCatalog.js",
+    "test:backend": "node --test backend/tests/registration.test.js backend/tests/auth.test.js backend/tests/rbac.test.js backend/tests/catalog.test.js backend/tests/orders.test.js backend/tests/inventoryAnalytics.test.js backend/tests/profileSettings.test.js backend/tests/webSecurity.test.js src/utils/accessControl.test.js src/utils/authValidation.test.js",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "argon2": "^0.45.2",
+    "cloudinary": "^2.11.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "daisyui": "^4.12.24",
+    "dotenv": "^17.4.2",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.3",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "lucide-react": "^0.468.0",
+    "mongodb": "^7.8.0",
+    "motion": "^12.23.24",
+    "multer": "^2.5.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.5",
+    "stripe": "^23.1.0",
+    "tailwindcss": "^3.4.17"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "vite": "^6.3.5"
+  }
+}
