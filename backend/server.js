@@ -12,7 +12,11 @@ import { createPublicSettingsRouter } from "./routes/settingsRoutes.js";
 import { createPaymentRouter } from "./routes/paymentRoutes.js";
 import { createStripeWebhookController } from "./controllers/paymentController.js";
 import { connectToDatabase } from "./db.js";
-import { createOriginGuard, validateClientOrigin } from "./middleware/verifyOrigin.js";
+import {
+  createOriginGuard,
+  parseClientOrigins,
+  validateClientOrigin,
+} from "./middleware/verifyOrigin.js";
 
 export function createApp() {
   const clientOrigin = process.env.CLIENT_ORIGIN;
@@ -27,7 +31,8 @@ export function createApp() {
     throw new Error("CLIENT_ORIGIN must be set to an explicit storefront origin.");
   }
 
-  validateClientOrigin(clientOrigin);
+  const allowedClientOrigins = parseClientOrigins(clientOrigin);
+  allowedClientOrigins.forEach((origin) => validateClientOrigin(origin));
 
   const app = express();
   app.set("trust proxy", trustProxyHops);
@@ -35,7 +40,13 @@ export function createApp() {
   app.use(helmet());
   app.use(
     cors({
-      origin: clientOrigin,
+      origin(origin, callback) {
+        if (!origin || allowedClientOrigins.includes(origin)) {
+          callback(null, true);
+        } else {
+          callback(null, false);
+        }
+      },
       credentials: true,
     }),
   );

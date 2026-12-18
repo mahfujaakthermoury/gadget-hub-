@@ -1,5 +1,5 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import {
   createCurrentUserController,
   createLoginController,
@@ -13,6 +13,7 @@ export function createAuthRouter(dependencies = {}) {
   const router = Router();
   const loadSettings = dependencies.loadSettings || getSettingsCollection;
   const registrationLimiter = rateLimit({
+    keyGenerator: (request) => ipKeyGenerator(request.ip),
     windowMs: 15 * 60 * 1000,
     limit: 5,
     standardHeaders: "draft-8",
@@ -23,6 +24,7 @@ export function createAuthRouter(dependencies = {}) {
     },
   });
   const loginLimiter = rateLimit({
+    keyGenerator: (request) => ipKeyGenerator(request.ip),
     windowMs: 15 * 60 * 1000,
     limit: async () => {
       const settings = await loadSettings();
