@@ -96,7 +96,7 @@ export function createApp() {
         ? error.status
         : 500;
     if (status >= 500) {
-      console.error("Unhandled API error:", error.name);
+      console.error("Unhandled API error:", error.name, error.message);
     }
 
     response.status(status).json({
