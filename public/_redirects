@@ -1,1 +1,2 @@
+/api/* https://gadget-hub-com.vercel.app/api/:splat 200
 /* /index.html 200
