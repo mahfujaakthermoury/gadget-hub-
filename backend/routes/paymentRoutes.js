@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   createStripeCheckoutController,
+  createStripeSessionVerificationController,
 } from "../controllers/paymentController.js";
 import { verifyCustomer } from "../middleware/roleAuthorization.js";
 import { createVerifyToken } from "../middleware/verifyToken.js";
@@ -12,6 +13,12 @@ export function createPaymentRouter(dependencies = {}) {
     createVerifyToken(dependencies),
     verifyCustomer,
     createStripeCheckoutController(dependencies),
+  );
+  router.post(
+    "/stripe/verify",
+    createVerifyToken(dependencies),
+    verifyCustomer,
+    createStripeSessionVerificationController(dependencies),
   );
   return router;
 }

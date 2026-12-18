@@ -51,7 +51,7 @@ export async function createStripeCheckoutSession(order) {
     line_items: lineItems,
     client_reference_id: order._id.toString(),
     metadata: { orderId: order._id.toString() },
-    success_url: `${origin}/my-orders?payment=success`,
+    success_url: `${origin}/my-orders?payment=success&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/my-orders?payment=cancelled`,
     customer_email: order.customer.email,
     expires_at: Math.floor(Date.now() / 1000) + 60 * 60,
@@ -67,4 +67,8 @@ export async function constructStripeWebhookEvent(payload, signature) {
     signature,
     process.env.STRIPE_WEBHOOK_SECRET,
   );
+}
+
+export async function retrieveStripeCheckoutSession(sessionId) {
+  return getStripeClient().checkout.sessions.retrieve(sessionId);
 }

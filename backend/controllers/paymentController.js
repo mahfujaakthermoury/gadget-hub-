@@ -8,6 +8,7 @@ import { recordStripePayment, persistStripeCheckout } from "../services/paymentS
 import {
   constructStripeWebhookEvent,
   createStripeCheckoutSession,
+  retrieveStripeCheckoutSession,
 } from "../services/stripeService.js";
 
 function httpError(status, message) {
@@ -163,6 +164,93 @@ export function createStripeWebhookController({
       return response.status(200).json({ received: true });
     } catch (error) {
       return next(error);
+    }
+  };
+}
+
+export function createStripeSessionVerificationController({
+  loadOrders = getOrdersCollection,
+  loadPayments = getPaymentsCollection,
+  runTransaction = withDatabaseTransaction,
+  retrieveSession = retrieveStripeCheckoutSession,
+} = {}) {
+  return async function verifyStripeSession(request, response, next) {
+    try {
+      const body = request.body;
+      if (
+        !body ||
+        typeof body !== "object" ||
+        Object.keys(body).length !== 1 ||
+        typeof body.sessionId !== "string" ||
+        !/^cs_(?:test_|live_)[A-Za-z0-9]+$/u.test(body.sessionId)
+      ) {
+        throw httpError(400, "A valid Stripe checkout session ID is required.");
+      }
+      const checkout = await retrieveSession(body.sessionId);
+      if (checkout.payment_status !== "paid") {
+        return response.status(202).json({
+          success: true,
+          data: { paymentStatus: "pending" },
+        });
+      }
+      const orderId = checkout.metadata?.orderId || checkout.client_reference_id;
+      if (typeof orderId !== "string" || !/^[\da-f]{24}$/iu.test(orderId)) {
+        throw httpError(400, "The Stripe checkout session does not reference an order.");
+      }
+      const paidAt = new Date();
+      await runTransaction(async (session) => {
+        const orders = await loadOrders();
+        const payments = await loadPayments();
+        const order = await orders.findOne({
+          _id: new ObjectId(orderId),
+          customerId: new ObjectId(request.user._id),
+          paymentMethod: "stripe",
+          stripeSessionId: body.sessionId,
+        }, { session });
+        if (!order) throw httpError(404, "Stripe order not found.");
+        const currency = (process.env.STRIPE_CURRENCY || "bdt").toLowerCase();
+        if (
+          checkout.currency !== currency ||
+          checkout.amount_total !== Math.round(order.totalAmount * 100)
+        ) {
+          throw httpError(400, "Stripe payment amount or currency does not match the order.");
+        }
+        await recordStripePayment({
+          payments,
+          order,
+          checkout,
+          status: "paid",
+          session,
+          occurredAt: paidAt,
+        });
+        await orders.updateOne(
+          {
+            _id: order._id,
+            paymentMethod: "stripe",
+            paymentStatus: "pending",
+            status: { $ne: "cancelled" },
+          },
+          {
+            $set: {
+              paymentStatus: "paid",
+              paymentVerifiedAt: paidAt,
+              paidAt,
+              stripePaymentIntentId:
+                typeof checkout.payment_intent === "string"
+                  ? checkout.payment_intent
+                  : null,
+              updatedAt: paidAt,
+            },
+          },
+          { session },
+        );
+      });
+      response.status(200).json({
+        success: true,
+        data: { paymentStatus: "paid" },
+      });
+    } catch (error) {
+      next(error);
     }
   };
 }

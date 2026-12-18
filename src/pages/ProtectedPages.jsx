@@ -354,6 +354,17 @@ export function MyOrdersPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    const parameters = new URLSearchParams(window.location.search);
+    if (parameters.get("payment") !== "success") return;
+    const sessionId = parameters.get("session_id");
+    if (!sessionId) return;
+    customerOrderRequest("payments/stripe/verify", {
+      method: "POST",
+      body: { sessionId },
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     let active = true;
     customerOrderRequest(`my-orders?page=${page}&limit=10`)
       .then((result) => {
