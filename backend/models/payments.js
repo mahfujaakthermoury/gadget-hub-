@@ -1,10 +1,10 @@
-import { getDatabase } from "../db.js";
+import { connectToDatabase } from "../db.js";
 
 let collection;
 let indexesPromise;
 
 export async function getPaymentsCollection() {
-  const database = await getDatabase();
+  const database = await connectToDatabase();
   collection ??= database.collection("payments");
 
   if (!indexesPromise) {

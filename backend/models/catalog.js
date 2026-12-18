@@ -1,9 +1,11 @@
-import { getDatabase } from "../db.js";
+import { connectToDatabase } from "../db.js";
 
-export function getProductsCollection() {
-  return getDatabase().collection("products");
+export async function getProductsCollection() {
+  const database = await connectToDatabase();
+  return database.collection("products");
 }
 
-export function getCategoriesCollection() {
-  return getDatabase().collection("categories");
+export async function getCategoriesCollection() {
+  const database = await connectToDatabase();
+  return database.collection("categories");
 }
