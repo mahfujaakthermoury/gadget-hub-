@@ -16,7 +16,11 @@ export function getStripeClient() {
 
 export async function createStripeCheckoutSession(order) {
   const stripe = getStripeClient();
-  const origin = process.env.CLIENT_ORIGIN;
+  const origin = (process.env.STORE_FRONTEND_URL ||
+    process.env.CLIENT_ORIGIN?.split(",")[0] ||
+    "")
+    .trim()
+    .replace(/\/+$/u, "");
   if (!origin) throw httpError(503, "The storefront origin is not configured.");
   const currency = (process.env.STRIPE_CURRENCY || "bdt").toLowerCase();
   const lineItems = order.items.map((item) => ({
